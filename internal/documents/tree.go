@@ -90,21 +90,34 @@ func (t Tree) files(lang string) ([]string, error) {
 	return files, err
 }
 
-func (t Tree) PairedFiles() ([]string, error) {
+func (t Tree) validateDirectories() error {
 	c := t.Config
-	originDir := t.Path(c.Origin, "")
-	if info, err := os.Stat(originDir); err != nil || !info.IsDir() {
-		return nil, fmt.Errorf("Origin directory not found: %s", originDir)
+	var problems []string
+	for _, lang := range append([]string{c.Origin}, c.Targets...) {
+		dir := t.Path(lang, "")
+		info, err := os.Stat(dir)
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("  %s: %v", lang, err))
+		} else if !info.IsDir() {
+			problems = append(problems, fmt.Sprintf("  %s: %s is not a directory", lang, dir))
+		}
 	}
+	if len(problems) > 0 {
+		return fmt.Errorf("invalid language directories:\n%s\n"+
+			"In ~/.config/tgrep/config, set TGREP_DOCS_DIR to the directory containing your language directories.\n"+
+			"Set TGREP_ORIGIN_LANG and TGREP_TARGET_LANGS to the languages you have (for example, TGREP_TARGET_LANGS=ko).\n"+
+			"For a language stored elsewhere, set its root (for example, DOCS_KO_ROOT=/path/to/korean).", strings.Join(problems, "\n"))
+	}
+	return nil
+}
+
+func (t Tree) PairedFiles() ([]string, error) {
+	if err := t.validateDirectories(); err != nil {
+		return nil, err
+	}
+	c := t.Config
 	translated := make(map[string]bool)
 	for _, lang := range c.Targets {
-		info, err := os.Stat(t.Path(lang, ""))
-		if os.IsNotExist(err) || (err == nil && !info.IsDir()) {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
 		files, err := t.files(lang)
 		if err != nil {
 			return nil, err

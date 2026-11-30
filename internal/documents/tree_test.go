@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/antfrog/tgrep/internal/config"
@@ -58,7 +59,7 @@ func TestPairedFiles(t *testing.T) {
 			if err := os.Remove(filepath.Join(docs, "ko/gone")); err != nil {
 				t.Fatal(err)
 			}
-			tree := Open(config.Config{Root: docs, Origin: "en", Targets: []string{"ko", "missing", "ja"}})
+			tree := Open(config.Config{Root: docs, Origin: "en", Targets: []string{"ko", "ja"}})
 			got, err := tree.PairedFiles()
 			if err != nil {
 				t.Fatal(err)
@@ -76,6 +77,28 @@ func TestPairedFiles(t *testing.T) {
 				t.Error("translation availability disagrees with discovery")
 			}
 		})
+	}
+}
+
+func TestPairedFilesReportsInvalidDirectories(t *testing.T) {
+	root := t.TempDir()
+	file := filepath.Join(root, "regular file")
+	if err := os.WriteFile(file, nil, 0644); err != nil {
+		t.Fatal(err)
+	}
+	c := config.Config{Root: root, Origin: "fr", Targets: []string{"ko", "ja", "de"},
+		LanguageRoots: map[string]string{"fr": "source", "ko": file, "ja": t.TempDir()}}
+	paths, err := Open(c).PairedFiles()
+	if err == nil || len(paths) != 0 {
+		t.Fatalf("PairedFiles() = %q, %v", paths, err)
+	}
+	for _, want := range []string{filepath.Join(root, "source"), file + " is not a directory", filepath.Join(root, "de")} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("missing %q in error: %v", want, err)
+		}
+	}
+	if strings.Contains(err.Error(), c.LanguageRoots["ja"]) {
+		t.Errorf("valid directory reported: %v", err)
 	}
 }
 

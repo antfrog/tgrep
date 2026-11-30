@@ -53,6 +53,9 @@ func TestCLI(t *testing.T) {
 	rel := "guide/a:b's file"
 	writeFile(t, filepath.Join(root, "en", rel), "before\nSIGN IN: now\nafter\n", 0644)
 	writeFile(t, filepath.Join(root, "ja", rel), "前\nログイン\n次\n", 0644)
+	if err := os.Mkdir(filepath.Join(root, "ko"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	cfg := filepath.Join(root, ".config/tgrep/config")
 	writeFile(t, cfg, "TGREP_TARGET_LANGS=ko,ja\nTGREP_ENTER_ACTION=edit\nTGREP_AFTER_LINES_JA=0\n", 0644)
 	env := []string{"FZF_DEFAULT_OPTS=--filter=guide", "TGREP_ENTER_ACTION=print"}
@@ -86,6 +89,27 @@ func TestCLI(t *testing.T) {
 	}
 }
 
+func TestMissingTargetDirectory(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "en/doc"), "Sign in\n", 0644)
+	writeFile(t, filepath.Join(root, "ko/doc"), "로그인\n", 0644)
+	env := []string{"TGREP_ENTER_ACTION=print", "FZF_DEFAULT_OPTS=--filter=doc"}
+	out, log, code := invoke(t, root, env, []string{"sign in"})
+	if code != 1 || out != "" {
+		t.Fatalf("missing ja: exit %d, stdout %q, stderr %q", code, out, log)
+	}
+	for _, want := range []string{"./ja", "~/.config/tgrep/config", "TGREP_DOCS_DIR", "TGREP_TARGET_LANGS=ko"} {
+		if !strings.Contains(log, want) {
+			t.Errorf("missing %q in stderr: %q", want, log)
+		}
+	}
+	writeFile(t, filepath.Join(root, ".config/tgrep/config"), "TGREP_TARGET_LANGS=ko\n", 0644)
+	out, log, code = invoke(t, root, env, []string{"sign in"})
+	if code != 0 || out != "./en/doc:1:Sign in\n" {
+		t.Fatalf("configured target: exit %d, stdout %q, stderr %q", code, out, log)
+	}
+}
+
 func TestZshConfig(t *testing.T) {
 	zsh, err := exec.LookPath("zsh")
 	if err != nil {
@@ -94,6 +118,9 @@ func TestZshConfig(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "src/en/doc"), "HIT\n", 0644)
 	writeFile(t, filepath.Join(root, "src/korean/docs/doc"), "번역\n", 0644)
+	if err := os.Mkdir(filepath.Join(root, "src/ja"), 0755); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.MkdirAll(filepath.Join(root, "bin"), 0755); err != nil {
 		t.Fatal(err)
 	}
