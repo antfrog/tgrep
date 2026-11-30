@@ -18,6 +18,10 @@ func (p *Pattern) Preview(w io.Writer, tree documents.Tree, m Match) error {
 		if i != 0 && !tree.Has(lang, m.Path) {
 			continue
 		}
+		line, err := tree.ComparisonLine(lang, m.Path, m.Line)
+		if err != nil {
+			return err
+		}
 		f, err := os.Open(tree.Path(lang, m.Path))
 		if err != nil {
 			return err
@@ -25,8 +29,8 @@ func (p *Pattern) Preview(w io.Writer, tree documents.Tree, m Match) error {
 		if i != 0 {
 			fmt.Fprintln(out)
 		}
-		fmt.Fprintf(out, "=== %s (%s/%s:%d) ===\n", strings.ToUpper(lang), lang, m.Path, m.Line)
-		err = p.snippet(out, f, c.Context[lang], m.Line, i == 0)
+		fmt.Fprintf(out, "=== %s (%s/%s:%d) ===\n", strings.ToUpper(lang), lang, m.Path, line)
+		err = p.snippet(out, f, c.Context[lang], line, i == 0)
 		f.Close()
 		if err != nil {
 			return err

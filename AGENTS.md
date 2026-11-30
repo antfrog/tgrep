@@ -1,6 +1,6 @@
 # tgrep 작업 지침
 
-tgrep은 원문을 검색하고 번역본의 같은 줄을 앞뒤 문맥과 함께 보여 주는 Go CLI다. 사용자에게 보이는 동작과 설정의 기준은 [README.md](README.md)다.
+tgrep은 원문을 검색하고 대응하는 번역을 앞뒤 문맥과 함께 보여 주는 Go CLI다. 사용자에게 보이는 동작과 설정의 기준은 [README.md](README.md)다.
 
 ## 워크트리와 PR
 
