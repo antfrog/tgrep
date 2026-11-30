@@ -77,6 +77,8 @@ TGREP_TARGET_LANGS=ko,ja
 TGREP_ENTER_ACTION=edit
 ```
 
+Before searching, tgrep checks the source directory and every configured translation directory. If a directory is missing, tgrep lists the affected paths and exits. If you have only English and Korean documents, set `TGREP_TARGET_LANGS=ko` in your config.
+
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `TGREP_DOCS_DIR` | `.` | Directory containing the language directories. Relative paths start at the current working directory. |

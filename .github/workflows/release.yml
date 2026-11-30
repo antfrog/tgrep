@@ -58,7 +58,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$ARCHIVE"
           echo "Sign in" > en/guide
           echo "로그인" > ko/guide
-          export TGREP_ENTER_ACTION=print FZF_DEFAULT_OPTS=--filter=guide
+          export TGREP_TARGET_LANGS=ko TGREP_ENTER_ACTION=print FZF_DEFAULT_OPTS=--filter=guide
           test "$(./tgrep 'sign in')" = './en/guide:1:Sign in'
       - uses: actions/upload-artifact@v7
         with:
