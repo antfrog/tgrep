@@ -7,15 +7,19 @@ I built `tgrep` while translating the [Kubernetes documentation](https://github.
 
 [Watch the search-to-editor demo (GIF)](assets/tgrep-demo.gif)
 
-## Dependencies
-
-Build from source on macOS or Linux with Go 1.23 or later and a C compiler. The binary includes fzf and uses the system POSIX regular expression library for search and highlighting.
-
-Git supplies ignore rules in working trees when available. Side-by-side comparison uses Vim, and editing uses `$EDITOR` (default `vi`).
-
 ## Install
 
-From a clone of this repository, install the binary into a directory on your `PATH`.
+Install with Homebrew on macOS or Linux.
+
+```sh
+brew install antfrog/tap/tgrep
+```
+
+Homebrew downloads a prebuilt binary for Apple Silicon, Intel Macs, or Linux on ARM64 and x86_64.
+
+### Build from source
+
+From a clone of this repository, use Go 1.23 or later and a C compiler to build and install the binary.
 
 ```sh
 GOBIN="$HOME/.local/bin" go install ./cmd/tgrep

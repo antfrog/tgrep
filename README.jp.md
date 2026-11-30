@@ -7,15 +7,19 @@
 
 [検索から翻訳ファイルを開くまでの GIF を見る](assets/tgrep-demo.gif)
 
-## 必要なツール
-
-macOS と Linux でソースからビルドするには Go 1.23 以降と C コンパイラが必要です。バイナリには fzf が含まれ、検索と強調表示にはシステムの POSIX 正規表現ライブラリを使います。
-
-Git があれば作業ツリーの除外規則を適用します。左右比較には Vim、翻訳の編集には `$EDITOR`（既定は `vi`）を使います。
-
 ## インストール
 
-クローンしたリポジトリから、`PATH` の通ったディレクトリにバイナリをインストールします。
+macOS と Linux では Homebrew でインストールできます。
+
+```sh
+brew install antfrog/tap/tgrep
+```
+
+Homebrew が Apple Silicon・Intel Mac または Linux の ARM64・x86_64 に対応するビルド済みバイナリをダウンロードします。
+
+### ソースからインストールする
+
+リポジトリをクローンし、Go 1.23 以降と C コンパイラでビルドしてインストールします。
 
 ```sh
 GOBIN="$HOME/.local/bin" go install ./cmd/tgrep
