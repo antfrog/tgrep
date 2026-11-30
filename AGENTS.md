@@ -11,9 +11,9 @@ tgrep은 원문을 검색하고 대응하는 번역을 앞뒤 문맥과 함께 �
 3. CI 결과를 확인하고 PR 링크를 공유한다. 변경은 PR을 통해 병합한다. 병합 후 기본 체크아웃의 `main`은 `git pull --ff-only`로 동기화한다.
 4. 워크트리를 정리할 때는 PR 병합 여부와 `git status --short --ignored`를 확인한다. 로컬 변경이나 보존할 파일이 있으면 먼저 보존하고, 완료한 작업의 워크트리만 `git worktree remove`로 제거한다.
 
-PR을 열거나 병합하면 `CI`가 Linux에서 `go vet ./...`와 `go test -race ./...`를 실행한다. macOS도 함께 검사하려면 Actions의 `Test`를 수동 실행한다.
+PR을 열거나 `main`에 커밋이 push되면 `CI`가 Linux에서 `go vet ./...`와 `go test -race ./...`를 실행한다. macOS도 함께 검사하려면 Actions의 `Test`를 수동 실행한다.
 
-`Claude Review`는 같은 두 이벤트에서 PR diff를 읽고 한국어 리뷰를 댓글로 남긴다. 저장소의 Actions secret `CLAUDE_CODE_OAUTH_TOKEN`에 `claude setup-token`으로 발급한 토큰을 등록한다. 이 워크플로는 기본 브랜치의 정의로 실행되므로 PR 작성자가 제출한 코드를 체크아웃하거나 실행하지 않는다.
+`Claude Review`는 PR을 처음 열 때 PR diff를 읽고 한국어 리뷰를 댓글로 남긴다. 저장소의 Actions secret `CLAUDE_CODE_OAUTH_TOKEN`에 `claude setup-token`으로 발급한 토큰을 등록한다. 이 워크플로는 기본 브랜치의 정의로 실행되므로 PR 작성자가 제출한 코드를 체크아웃하거나 실행하지 않는다.
 
 ## 구현과 검증
 

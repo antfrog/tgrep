@@ -4,14 +4,13 @@ name: Claude Review
 # Claude; this job must not check out or execute pull request code.
 on:
   pull_request_target:
-    types: [opened, closed]
+    types: [opened]
 
 permissions:
   pull-requests: write
 
 jobs:
   review:
-    if: github.event.action == 'opened' || github.event.pull_request.merged
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -39,11 +38,10 @@ jobs:
       - name: Post the review to the pull request
         env:
           GH_TOKEN: ${{ github.token }}
-          STAGE: ${{ github.event.pull_request.merged && '머지 후' || 'PR 생성' }}
         run: |
           marker="<!-- tgrep-claude-review-$GITHUB_RUN_ID -->"
           {
-            printf '%s\n### Claude 리뷰 · %s\n\n' "$marker" "$STAGE"
+            printf '%s\n### Claude 리뷰\n\n' "$marker"
             cat "$RUNNER_TEMP/review.md"
           } > "$RUNNER_TEMP/comment.md"
           # On a rerun, update this run's own comment.
