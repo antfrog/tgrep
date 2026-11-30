@@ -2,7 +2,7 @@
 
 [English](README.md) · [한국어](README.kr.md) · 日本語
 
-`tgrep` は、原文ファイルを検索し、[fzf](https://github.com/junegunn/fzf) で結果を一覧できるツールです。検索結果にカーソルを合わせると、原文と各翻訳の該当行を前後の行とあわせて確認できます。
+`tgrep` で原文を検索し、各翻訳の同じ行を前後の文脈とともに確認できます。
 [Kubernetes のドキュメント](https://github.com/kubernetes/website)を翻訳しているときに、同じ用語がほかのページでどう訳されているかをまとめて調べるために作りました。
 
 [検索から翻訳ファイルを開くまでの GIF を見る](assets/tgrep-demo.gif)

@@ -2,7 +2,7 @@
 
 [English](README.md) · 한국어 · [日本語](README.jp.md)
 
-`tgrep`은 원문 파일을 검색하고 [fzf](https://github.com/junegunn/fzf)로 결과를 탐색하는 도구입니다. 검색 결과에 커서를 놓으면 원문과 각 번역본에서 해당 줄과 앞뒤 문맥을 함께 볼 수 있습니다.
+`tgrep`으로 원문을 검색하고, 각 번역본의 같은 줄을 앞뒤 문맥과 함께 확인할 수 있습니다.
 [kubernetes docs](https://github.com/kubernetes/website)를 번역하면서, 해당 단어의 다른 페이지 번역문을 일괄로 찾기 위해서 만든 도구입니다.
 
 [검색부터 번역 파일 열기까지 GIF로 보기](assets/tgrep-demo.gif)
