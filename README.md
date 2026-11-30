@@ -56,7 +56,7 @@ When the comparison opens, matching text is highlighted in both panes using the 
 - To scroll independently, press `s`, then select the source with Left or the translation with Right. Press `s` again to link both panes at the active pane’s position.
 - Press `Esc` to return to the same search result.
 
-Linked scrolling aligns the panes by line number. Adding or removing lines in a translation can put corresponding passages on different rows.
+For English–Japanese comparisons, tgrep finds the nearest preceding shared anchor or corresponding Markdown heading, then counts paragraphs and lines from there. With no matching anchor or heading, it counts from the start of the document. If the match falls beyond the end of the Japanese paragraph, the cursor lands on its last line. Linked scrolling keeps the initial line offset between panes.
 
 ## Edit a translation
 

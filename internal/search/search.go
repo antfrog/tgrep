@@ -6,34 +6,14 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"strings"
+
+	"github.com/antfrog/tgrep/internal/documents"
 )
 
 type Match struct {
 	Path string
 	Line int
 	Text string
-}
-
-// fence recognizes the same backtick fences as the Markdown search. A shorter
-// fence, or one with an info string, cannot close the current block.
-func fence(line string, open int) (width int, delimiter bool) {
-	s := strings.TrimLeft(line, " ")
-	if len(line)-len(s) > 3 {
-		return open, false
-	}
-	info := strings.TrimLeft(s, "`")
-	n := len(s) - len(info)
-	if n < 3 || strings.Contains(info, "`") {
-		return open, false
-	}
-	if open == 0 {
-		return n, true
-	}
-	if n >= open && strings.Trim(info, " \t\r") == "" {
-		return 0, true
-	}
-	return open, true
 }
 
 func (p *Pattern) Search(ctx context.Context, dir string, files []string, emit func(Match) error) error {
@@ -57,7 +37,7 @@ func (p *Pattern) Search(ctx context.Context, dir string, files []string, emit f
 			raw, data, _ = bytes.Cut(data, []byte{'\n'})
 			line := string(raw)
 			var delimiter bool
-			block, delimiter = fence(line, block)
+			block, delimiter = documents.BacktickFence(line, block)
 			if block != 0 || delimiter {
 				continue
 			}

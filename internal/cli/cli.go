@@ -120,5 +120,9 @@ func view(tree documents.Tree, args []string) (int, error) {
 	if !tree.Has(lang, path) {
 		return picker.Message(fmt.Sprintf("No translation available for %s/%s.", lang, path))
 	}
-	return 0, editor.Compare(c.Root, filepath.Join(c.Origin, path), filepath.Join(lang, path), line)
+	targetLine, err := tree.ComparisonLine(lang, path, line)
+	if err != nil {
+		return 1, err
+	}
+	return 0, editor.Compare(c.Root, filepath.Join(c.Origin, path), filepath.Join(lang, path), line, targetLine)
 }
