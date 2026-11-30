@@ -80,13 +80,16 @@ TGREP_ENTER_ACTION=edit
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `TGREP_DOCS_DIR` | `.` | Directory containing the language directories. Relative paths start at the current working directory. |
-| `TGREP_ORIGIN_LANG` | `en` | Source-language directory to search. |
-| `TGREP_TARGET_LANGS` | `ko,ja` | Comma-separated target-language directories to preview. |
+| `DOCS_{LANGCODE}_ROOT` | `TGREP_DOCS_DIR/<lang>` | Source or translation directory for one language. Relative paths start at `TGREP_DOCS_DIR`. Use `DOCS_PT_BR_ROOT` for `pt-BR`. |
+| `TGREP_ORIGIN_LANG` | `en` | Source language to search. |
+| `TGREP_TARGET_LANGS` | `ko,ja` | Comma-separated target languages to preview. |
 | `TGREP_ENTER_ACTION` | `edit` | Enter action. `edit` opens the first available translation in `$EDITOR` (default: `vi`). `print` outputs the source path, line number, and matching text. |
 | `TGREP_BEFORE_LINES` | `3` | Number of lines before the match (0 or more). |
 | `TGREP_AFTER_LINES` | `3` | Number of lines after the match (0 or more). |
 | `TGREP_BEFORE_LINES_{LANGCODE}` | Value of `TGREP_BEFORE_LINES` | Leading context by language. For example, `TGREP_BEFORE_LINES_PT_BR=1` shows one preceding line for `pt-BR`. |
 | `TGREP_AFTER_LINES_{LANGCODE}` | Value of `TGREP_AFTER_LINES` | Trailing context for one language. For example, `TGREP_AFTER_LINES_KO=5` shows five following lines in Korean. |
+
+For example, set `DOCS_KO_ROOT="$HOME/website-ko/content"` if your Korean translation is in a separate checkout. The Korean translation of `en/guide/setup.md` is then read from `$HOME/website-ko/content/guide/setup.md`.
 
 A nonempty environment variable overrides the corresponding file setting for that invocation. For example, to preview only Japanese with the root and source language from your config:
 

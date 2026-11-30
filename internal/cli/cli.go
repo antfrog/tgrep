@@ -70,13 +70,13 @@ func runSearch(self, query string, tree documents.Tree) error {
 	}
 	defer p.Close()
 	c := tree.Config
-	matches, err := picker.Select(self, query, c.OriginDir(), files, p, c.Action == "edit")
+	matches, err := picker.Select(self, query, tree.Path(c.Origin, ""), files, p, c.Action == "edit")
 	if err != nil {
 		return err
 	}
 	for _, m := range matches {
 		if c.Action == "print" {
-			if _, err := fmt.Fprintf(os.Stdout, "%s/%s:%d:%s\n", c.OriginDir(), m.Path, m.Line, m.Text); err != nil {
+			if _, err := fmt.Fprintf(os.Stdout, "%s:%d:%s\n", tree.Path(c.Origin, m.Path), m.Line, m.Text); err != nil {
 				return err
 			}
 			continue
@@ -118,11 +118,11 @@ func view(tree documents.Tree, args []string) (int, error) {
 	}
 	lang := c.Targets[n-1]
 	if !tree.Has(lang, path) {
-		return picker.Message(fmt.Sprintf("No translation available for %s/%s.", lang, path))
+		return picker.Message(fmt.Sprintf("No translation available for %s.", c.DocumentPath(lang, path)))
 	}
 	targetLine, err := tree.ComparisonLine(lang, path, line)
 	if err != nil {
 		return 1, err
 	}
-	return 0, editor.Compare(c.Root, filepath.Join(c.Origin, path), filepath.Join(lang, path), line, targetLine)
+	return 0, editor.Compare(c.Root, c.DocumentPath(c.Origin, path), c.DocumentPath(lang, path), line, targetLine)
 }

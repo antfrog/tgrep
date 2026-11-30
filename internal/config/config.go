@@ -16,12 +16,13 @@ import (
 type Context struct{ Before, After int }
 
 type Config struct {
-	Root       string
-	Origin     string
-	TargetList string
-	Action     string
-	Targets    []string
-	Context    map[string]Context
+	Root          string
+	Origin        string
+	TargetList    string
+	Action        string
+	Targets       []string
+	Context       map[string]Context
+	LanguageRoots map[string]string
 }
 
 // Source re-enters the binary with settings from the user's shell config.
@@ -41,7 +42,7 @@ func Source(self string, args []string) error {
 
 	shell, err := exec.LookPath("zsh")
 	setup := "set -euo pipefail"
-	exports := "typeset -gx -m 'TGREP_*' || true"
+	exports := "typeset -gx -m 'TGREP_*' 'DOCS_*_ROOT' || true"
 	if err != nil {
 		shell = "/bin/sh"
 		setup = "set -aeu"
@@ -64,7 +65,8 @@ exec "$@"
 	argv := []string{shell, "-c", script, "tgrep"}
 	for _, item := range os.Environ() {
 		key, value, _ := strings.Cut(item, "=")
-		if strings.HasPrefix(key, "TGREP_") && value != "" {
+		languageRoot := strings.HasPrefix(key, "DOCS_") && strings.HasSuffix(key, "_ROOT")
+		if value != "" && (strings.HasPrefix(key, "TGREP_") || languageRoot) {
 			argv = append(argv, item)
 		}
 	}
@@ -73,6 +75,17 @@ exec "$@"
 }
 
 var nonKey = regexp.MustCompile(`[^A-Z0-9_]`)
+
+func languageKey(lang string) string {
+	return nonKey.ReplaceAllString(strings.ToUpper(lang), "_")
+}
+
+func expandHome(path string) string {
+	if strings.HasPrefix(path, "~") {
+		return os.Getenv("HOME") + path[1:]
+	}
+	return path
+}
 
 func setting(key, fallback string) string {
 	if value := os.Getenv(key); value != "" {
@@ -83,14 +96,12 @@ func setting(key, fallback string) string {
 
 func Load() (Config, error) {
 	c := Config{
-		Root:       setting("TGREP_DOCS_DIR", "."),
-		Origin:     setting("TGREP_ORIGIN_LANG", "en"),
-		TargetList: setting("TGREP_TARGET_LANGS", "ko,ja"),
-		Action:     setting("TGREP_ENTER_ACTION", "edit"),
-		Context:    make(map[string]Context),
-	}
-	if strings.HasPrefix(c.Root, "~") {
-		c.Root = os.Getenv("HOME") + c.Root[1:]
+		Root:          expandHome(setting("TGREP_DOCS_DIR", ".")),
+		Origin:        setting("TGREP_ORIGIN_LANG", "en"),
+		TargetList:    setting("TGREP_TARGET_LANGS", "ko,ja"),
+		Action:        setting("TGREP_ENTER_ACTION", "edit"),
+		Context:       make(map[string]Context),
+		LanguageRoots: make(map[string]string),
 	}
 	if c.Action != "edit" && c.Action != "print" {
 		return c, fmt.Errorf("TGREP_ENTER_ACTION must be 'edit' or 'print' (got '%s').", c.Action)
@@ -107,6 +118,9 @@ func Load() (Config, error) {
 		}
 	}
 	for _, lang := range append([]string{c.Origin}, c.Targets...) {
+		if root := os.Getenv("DOCS_" + languageKey(lang) + "_ROOT"); root != "" {
+			c.LanguageRoots[lang] = expandHome(root)
+		}
 		before, err := lineCount(lang, "BEFORE")
 		if err != nil {
 			return c, err
@@ -122,7 +136,7 @@ func Load() (Config, error) {
 
 func lineCount(lang, side string) (int, error) {
 	base := "TGREP_" + side + "_LINES"
-	key := base + "_" + nonKey.ReplaceAllString(strings.ToUpper(lang), "_")
+	key := base + "_" + languageKey(lang)
 	value := setting(key, setting(base, "3"))
 	n, err := strconv.ParseUint(value, 10, strconv.IntSize-1)
 	if err != nil {
@@ -131,5 +145,11 @@ func lineCount(lang, side string) (int, error) {
 	return int(n), nil
 }
 
-// OriginDir retains the spelling of relative roots in print output.
-func (c Config) OriginDir() string { return strings.TrimSuffix(c.Root, "/") + "/" + c.Origin }
+// DocumentPath returns an absolute path or a path relative to Root.
+func (c Config) DocumentPath(lang, rel string) string {
+	dir := c.LanguageRoots[lang]
+	if dir == "" {
+		dir = lang
+	}
+	return filepath.Join(dir, rel)
+}

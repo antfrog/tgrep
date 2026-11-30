@@ -78,3 +78,47 @@ func TestPairedFiles(t *testing.T) {
 		})
 	}
 }
+
+func TestPairedFilesAcrossRepositories(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git unavailable")
+	}
+	base, korean, japanese := t.TempDir(), t.TempDir(), t.TempDir()
+	source := filepath.Join(base, "en")
+	for dir, names := range map[string][]string{
+		source:   {"keep", "source-ignored", "target-ignored", "plain"},
+		korean:   {"keep", "source-ignored", "target-ignored"},
+		japanese: {"plain"},
+	} {
+		if err := os.MkdirAll(filepath.Join(dir, "guide"), 0755); err != nil {
+			t.Fatal(err)
+		}
+		for _, name := range names {
+			if err := os.WriteFile(filepath.Join(dir, "guide", name), nil, 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for dir, ignored := range map[string]string{source: "source-ignored", korean: "target-ignored", japanese: "plain"} {
+		if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte(ignored+"\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, dir := range []string{source, korean} {
+		if out, err := exec.Command("git", "-C", dir, "init", "-q").CombinedOutput(); err != nil {
+			t.Fatalf("git init: %v: %s", err, out)
+		}
+	}
+	tree := Open(config.Config{Root: base, Origin: "en", Targets: []string{"ko", "ja"},
+		LanguageRoots: map[string]string{"ko": korean, "ja": japanese}})
+	got, err := tree.PairedFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(got, []string{"guide/keep", "guide/plain"}) {
+		t.Errorf("paired files = %q", got)
+	}
+	if tree.Has("ko", "guide/target-ignored") || !tree.Has("ja", "guide/plain") {
+		t.Error("translation availability disagrees with per-root Git rules")
+	}
+}

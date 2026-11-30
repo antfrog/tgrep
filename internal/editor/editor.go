@@ -76,7 +76,9 @@ func Compare(root, origin, target string, sourceLine, targetLine int) error {
 	cmd := exec.Command("vim", "-u", "NONE", "-i", "NONE", "-n", "-m", "-O",
 		"--cmd", "set nocompatible nomodeline ttimeout ttimeoutlen=80 shortmess+=F",
 		"-S", script.Name(), "-c", fmt.Sprintf("call OpenComparison(%d, %d)", sourceLine, targetLine), "--", origin, target)
-	cmd.Dir = root
+	if !filepath.IsAbs(origin) || !filepath.IsAbs(target) {
+		cmd.Dir = root
+	}
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	return cmd.Run()
 }
