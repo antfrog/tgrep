@@ -36,7 +36,7 @@ cd docs
 tgrep 'sign in'
 ```
 
-Use Up and Down to select a result. The preview shows that line in the source and each available translation. Type part of a path, such as `setup`, or a line number to narrow the list. Press `Esc` to quit.
+Use Up and Down to select a result and preview it in the source and available translations. When searching English, the Japanese preview highlights the same line that opens in the side-by-side comparison. Type part of a path, such as `setup`, or a source line number to narrow the list. Press `Esc` to quit.
 
 ![Results filtered by setup with line 6 previewed in English, Korean and Japanese](assets/tgrep-search.png)
 

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/antfrog/tgrep/internal/config"
+	"github.com/antfrog/tgrep/internal/documents"
 )
 
 func pattern(t *testing.T, query string) *Pattern {
@@ -87,5 +88,37 @@ func TestPreviewContextAndColors(t *testing.T) {
 		if out.String() != tc.want {
 			t.Errorf("snippet = %q, want %q", out.String(), tc.want)
 		}
+	}
+}
+
+func TestPreviewCentersEachLanguageOnItsComparisonLine(t *testing.T) {
+	root := t.TempDir()
+	for lang, text := range map[string]string{
+		"en": "Introduction\n\n## Setup {#setup}\nFirst part\ncontinued\n\nSign\nin here\n",
+		"ja": "## 設定 {#setup}\n前の段落\n\nログイン\n\n次の段落\n",
+		"ko": "소개\n\n## 설정 {#setup}\n첫 부분\n이어서\n\n다음 단계\n로그인\n",
+	} {
+		dir := filepath.Join(root, lang)
+		if err := os.Mkdir(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "guide.md"), []byte(text), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tree := documents.Tree{Config: config.Config{
+		Root: root, Origin: "en", Targets: []string{"ja", "ko"},
+		Context: map[string]config.Context{"ja": {Before: 2, After: 2}},
+	}}
+	var out strings.Builder
+	err := pattern(t, "here").Preview(&out, tree, Match{Path: "guide.md", Line: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "=== EN (en/guide.md:8) ===\n>    8 | in \x1b[1;31mhere\x1b[0m\n\n" +
+		"=== JA (ja/guide.md:4) ===\n     2 | 前の段落\n     3 | \n\x1b[1;33m>    4 | ログイン\x1b[0m\n     5 | \n     6 | 次の段落\n\n" +
+		"=== KO (ko/guide.md:8) ===\n\x1b[1;33m>    8 | 로그인\x1b[0m\n"
+	if got := out.String(); got != want {
+		t.Fatalf("preview = %q, want %q", got, want)
 	}
 }
