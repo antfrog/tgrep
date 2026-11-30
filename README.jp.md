@@ -2,32 +2,26 @@
 
 [English](README.md) · [한국어](README.kr.md) · 日本語
 
-`tgrep` は、`grep` で原文ファイルを検索し、[fzf](https://github.com/junegunn/fzf) で結果を一覧できるツールです。検索結果にカーソルを合わせると、原文と各翻訳の該当行を前後の行とあわせて確認できます。
+`tgrep` は、原文ファイルを検索し、[fzf](https://github.com/junegunn/fzf) で結果を一覧できるツールです。検索結果にカーソルを合わせると、原文と各翻訳の該当行を前後の行とあわせて確認できます。
 [Kubernetes のドキュメント](https://github.com/kubernetes/website)を翻訳しているときに、同じ用語がほかのページでどう訳されているかをまとめて調べるために作りました。
 
 [検索から翻訳ファイルを開くまでの GIF を見る](assets/tgrep-demo.gif)
 
 ## 必要なツール
 
-次のコマンドを `PATH` の通ったディレクトリに用意してください。
+macOS と Linux でソースからビルドするには Go 1.23 以降と C コンパイラが必要です。バイナリには fzf が含まれ、検索と強調表示にはシステムの POSIX 正規表現ライブラリを使います。
 
-- `zsh` はスクリプトを実行します。
-- `grep`は原文ファイルを検索します。
-- `fzf` 0.60.0 以降は検索結果を選択し、プレビューを確認するための画面を表示します。
-- `awk` はプレビューに表示する行を抽出します。
-
-`PATH` 上に `vim` がある場合のみ、左右比較のショートカット `F1`・`F2` が有効になります。
+Git があれば作業ツリーの除外規則を適用します。左右比較には Vim、翻訳の編集には `$EDITOR`（既定は `vi`）を使います。
 
 ## インストール
 
-リポジトリをクローンしたディレクトリで次のコマンドを実行します。
+クローンしたリポジトリから、`PATH` の通ったディレクトリにバイナリをインストールします。
 
 ```sh
-mkdir -p "$HOME/.local/bin"
-install -m 755 tgrep "$HOME/.local/bin/tgrep"
+GOBIN="$HOME/.local/bin" go install ./cmd/tgrep
 ```
 
-必要に応じて `$HOME/.local/bin` を `PATH` に追加してください。クローンしたディレクトリから `./tgrep` を直接実行することもできます。
+リポジトリ内の `./tgrep` を直接実行することもできます。このコマンドは `bin/tgrep` をビルドし、現在の作業ディレクトリで実行します。テストは `go test ./...` で実行できます。
 
 ## 検索する
 
@@ -70,7 +64,7 @@ vi、Vim、Neovim、nano、Emacs、VS Code では選択した行に移動しま�
 
 ## 設定
 
-`~/.config/tgrep/config` に既定値を設定できます。zsh がこのファイルを読み込んで実行するので、シェルと同じように引用符や `$HOME` などの変数を使えます。
+`~/.config/tgrep/config` に既定値を設定できます。zsh があれば zsh で、なければ `/bin/sh` で読み込みます。以下の例はどちらのシェルでも使えます。
 
 ```sh
 TGREP_DOCS_DIR="$HOME/kubernetes/website/content"

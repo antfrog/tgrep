@@ -2,32 +2,26 @@
 
 English · [한국어](README.kr.md) · [日本語](README.jp.md)
 
-`tgrep` searches source-language files with `grep` and lets you browse the matches in [fzf](https://github.com/junegunn/fzf). Highlight a match to see the source line and the surrounding lines in each available translation.
+`tgrep` searches source-language files and lets you browse the matches in [fzf](https://github.com/junegunn/fzf). Highlight a match to see the source line and the surrounding lines in each available translation.
 I built `tgrep` while translating the [Kubernetes documentation](https://github.com/kubernetes/website) so I could look up translations of the same term across multiple pages at once.
 
 [Watch the search-to-editor demo (GIF)](assets/tgrep-demo.gif)
 
 ## Dependencies
 
-The following commands must be on your `PATH`.
+Build from source on macOS or Linux with Go 1.23 or later and a C compiler. The binary includes fzf and uses the system POSIX regular expression library for search and highlighting.
 
-- `zsh` runs the script.
-- `grep` searches the source files.
-- `fzf` 0.60.0 or later displays the interactive results and preview.
-- `awk` extracts the lines shown in the preview.
-
-The optional `F1` and `F2` comparison shortcuts are enabled when `vim` is on your `PATH`.
+Git supplies ignore rules in working trees when available. Side-by-side comparison uses Vim, and editing uses `$EDITOR` (default `vi`).
 
 ## Install
 
-Run these commands from a clone of this repository.
+From a clone of this repository, install the binary into a directory on your `PATH`.
 
 ```sh
-mkdir -p "$HOME/.local/bin"
-install -m 755 tgrep "$HOME/.local/bin/tgrep"
+GOBIN="$HOME/.local/bin" go install ./cmd/tgrep
 ```
 
-Add `$HOME/.local/bin` to your `PATH` if needed. You can also run `./tgrep` directly from the clone.
+You can also run `./tgrep` from the clone. The launcher builds `bin/tgrep` and runs it with your current working directory. Run the test suite with `go test ./...`.
 
 ## Search
 
@@ -70,7 +64,7 @@ vi, Vim, Neovim, nano, Emacs and VS Code jump to the selected line. Other editor
 
 ## Configuration
 
-Create `~/.config/tgrep/config` to set your defaults. The file is sourced by zsh, so shell quoting and `$HOME` expansion work:
+Create `~/.config/tgrep/config` to set your defaults. tgrep sources this file with zsh when available and uses `/bin/sh` otherwise. The example works in both shells.
 
 ```sh
 TGREP_DOCS_DIR="$HOME/kubernetes/website/content"
