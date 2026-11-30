@@ -2,32 +2,26 @@
 
 [English](README.md) · 한국어 · [日本語](README.jp.md)
 
-`tgrep`은 `grep`으로 원문 파일을 검색하고 [fzf](https://github.com/junegunn/fzf)로 결과를 탐색하는 도구입니다. 검색 결과에 커서를 놓으면 원문과 각 번역본에서 해당 줄과 앞뒤 문맥을 함께 볼 수 있습니다.
+`tgrep`은 원문 파일을 검색하고 [fzf](https://github.com/junegunn/fzf)로 결과를 탐색하는 도구입니다. 검색 결과에 커서를 놓으면 원문과 각 번역본에서 해당 줄과 앞뒤 문맥을 함께 볼 수 있습니다.
 [kubernetes docs](https://github.com/kubernetes/website)를 번역하면서, 해당 단어의 다른 페이지 번역문을 일괄로 찾기 위해서 만든 도구입니다.
 
 [검색부터 번역 파일 열기까지 GIF로 보기](assets/tgrep-demo.gif)
 
 ## 필요한 도구
 
-다음 명령을 `PATH`에서 실행할 수 있어야 합니다.
+macOS와 Linux에서 소스 빌드에 Go 1.23 이상과 C 컴파일러가 필요합니다. 빌드한 바이너리에는 fzf가 포함되며, 검색과 강조 표시에는 시스템의 POSIX 정규식 라이브러리를 사용합니다.
 
-- `zsh`는 스크립트를 실행합니다.
-- `grep`은 원문 파일을 검색합니다.
-- `fzf` 0.60.0 이상은 검색 결과를 탐색하고 미리 보는 화면을 제공합니다.
-- `awk`는 미리보기에 표시할 줄을 추출합니다.
-
-`PATH`에서 `vim`을 실행할 수 있을 때만 좌우 비교 단축키 `F1`·`F2`가 활성화됩니다.
+Git이 있으면 작업 트리의 제외 규칙을 적용합니다. 좌우 비교에는 Vim을, 번역 편집에는 `$EDITOR`(기본값 `vi`)를 사용합니다.
 
 ## 설치
 
-저장소를 복제한 디렉터리에서 다음 명령을 실행합니다.
+저장소를 복제한 뒤 `PATH`에 포함된 디렉터리에 바이너리를 설치합니다.
 
 ```sh
-mkdir -p "$HOME/.local/bin"
-install -m 755 tgrep "$HOME/.local/bin/tgrep"
+GOBIN="$HOME/.local/bin" go install ./cmd/tgrep
 ```
 
-필요하면 `$HOME/.local/bin`을 `PATH`에 추가합니다. 저장소 디렉터리에서 `./tgrep`을 직접 실행할 수도 있습니다.
+저장소의 `./tgrep`을 직접 실행할 수도 있습니다. 이 명령은 `bin/tgrep`을 빌드한 뒤 현재 작업 디렉터리에서 실행합니다. 테스트는 `go test ./...`로 실행합니다.
 
 ## 검색하기
 
@@ -70,7 +64,7 @@ vi, Vim, Neovim, nano, Emacs, VS Code에서는 선택한 줄로 바로 이동합
 
 ## 설정
 
-`~/.config/tgrep/config`에 기본값을 지정할 수 있습니다. zsh가 이 파일을 읽어 실행하므로 셸에서처럼 따옴표와 `$HOME` 같은 변수를 사용할 수 있습니다.
+`~/.config/tgrep/config`에 기본값을 지정할 수 있습니다. zsh가 있으면 zsh로, 없으면 `/bin/sh`로 파일을 읽습니다. 아래 예시는 두 셸에서 모두 동작합니다.
 
 ```sh
 TGREP_DOCS_DIR="$HOME/kubernetes/website/content"
