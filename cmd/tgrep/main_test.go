@@ -93,7 +93,7 @@ func TestZshConfig(t *testing.T) {
 	}
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "src/en/doc"), "HIT\n", 0644)
-	writeFile(t, filepath.Join(root, "src/ko/doc"), "번역\n", 0644)
+	writeFile(t, filepath.Join(root, "src/korean/docs/doc"), "번역\n", 0644)
 	if err := os.MkdirAll(filepath.Join(root, "bin"), 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -104,12 +104,60 @@ func TestZshConfig(t *testing.T) {
 langs=(ko ja)
 TGREP_TARGET_LANGS=${(j:,:)langs}
 TGREP_DOCS_DIR="$HOME/src"
+DOCS_KO_ROOT=korean/docs
 TGREP_ENTER_ACTION=edit
 `, 0644)
 	out, log, code := invoke(t, root, []string{"TGREP_ENTER_ACTION=print", "FZF_DEFAULT_OPTS=--filter=doc"}, []string{"hit"})
 	if code != 0 || out != filepath.Join(root, "src/en/doc")+":1:HIT\n" {
 		t.Fatalf("%d %q %q", code, out, log)
 	}
+}
+
+func TestPerLanguageRoots(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	const rel = "guide/setup.md"
+	source := filepath.Join(root, "docs/source pages", rel)
+	japanese := filepath.Join(root, "japanese checkout")
+	writeFile(t, source, "Sign\nin here\n", 0644)
+	writeFile(t, filepath.Join(japanese, rel), "ログイン\n", 0644)
+	writeFile(t, filepath.Join(root, "docs/ko", rel), "여기에서\n로그인\n", 0644)
+	writeFile(t, filepath.Join(root, ".config/tgrep/config"), `TGREP_DOCS_DIR=docs
+TGREP_TARGET_LANGS=ja,ko
+DOCS_EN_ROOT='source pages'
+DOCS_JA_ROOT=other
+`, 0644)
+	env := []string{"DOCS_JA_ROOT=" + japanese, "FZF_DEFAULT_OPTS=--filter=setup"}
+	out, log, code := invoke(t, root, append(env, "TGREP_ENTER_ACTION=print"), []string{"here"})
+	if code != 0 || out != "docs/source pages/"+rel+":2:in here\n" {
+		t.Fatalf("print: %d %q %q", code, out, log)
+	}
+	writeFile(t, filepath.Join(root, "bin/vi"), "#!/bin/sh\nprintf '%s\\n' \"$@\"\n", 0755)
+	out, log, code = invoke(t, root, append(env, "EDITOR=vi"), []string{"here"})
+	if code != 0 || out != "+2\n"+filepath.Join(japanese, rel)+"\n" {
+		t.Fatalf("edit: %d %q %q", code, out, log)
+	}
+
+	// Picker callbacks inherit the values already resolved by the shell config.
+	callback := []string{"TGREP_DOCS_DIR=docs", "TGREP_TARGET_LANGS=ja,ko", "DOCS_EN_ROOT=source pages", "DOCS_JA_ROOT=" + japanese,
+		"TGREP_BEFORE_LINES=0", "TGREP_AFTER_LINES=0", "TGREP_QUERY=here"}
+	out, log, code = invoke(t, root, callback, []string{"--_preview", rel, "2"})
+	want := "=== EN (source pages/" + rel + ":2) ===\n>    2 | in \x1b[1;31mhere\x1b[0m\n\n" +
+		"=== JA (" + filepath.Join(japanese, rel) + ":1) ===\n\x1b[1;33m>    1 | ログイン\x1b[0m\n\n" +
+		"=== KO (ko/" + rel + ":2) ===\n\x1b[1;33m>    2 | 로그인\x1b[0m\n"
+	if code != 0 || out != want {
+		t.Fatalf("preview: %d %q %q, want %q", code, out, log, want)
+	}
+	t.Run("compare", func(t *testing.T) {
+		checkComparison(t, root, `call assert_equal('source pages/guide/setup.md', bufname())
+call assert_equal(2, line('.'))
+wincmd l
+call assert_equal($DOCS_JA_ROOT . '/guide/setup.md', expand('%:p'))
+call assert_equal(1, line('.'))
+`, callback, []string{"--_compare", "1", rel, "2"})
+	})
 }
 
 func checkComparison(t *testing.T, root, check string, env, args []string) {

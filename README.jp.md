@@ -80,13 +80,16 @@ TGREP_ENTER_ACTION=edit
 | 設定項目 | 既定値 | 説明 |
 | --- | --- | --- |
 | `TGREP_DOCS_DIR` | `.` | 言語別ディレクトリを格納する親ディレクトリ。相対パスは現在の作業ディレクトリを基準に解決されます。 |
-| `TGREP_ORIGIN_LANG` | `en` | 検索対象となる原文の言語ディレクトリ。 |
-| `TGREP_TARGET_LANGS` | `ko,ja` | プレビューする翻訳の言語ディレクトリ。複数指定する場合はコンマで区切ります。 |
+| `DOCS_{LANGCODE}_ROOT` | `TGREP_DOCS_DIR/<lang>` | 原文または翻訳の言語別ディレクトリ。相対パスは `TGREP_DOCS_DIR` が基準です。`pt-BR` には `DOCS_PT_BR_ROOT` を使います。 |
+| `TGREP_ORIGIN_LANG` | `en` | 検索対象となる原文の言語。 |
+| `TGREP_TARGET_LANGS` | `ko,ja` | プレビューする翻訳の言語。複数指定する場合はコンマで区切ります。 |
 | `TGREP_ENTER_ACTION` | `edit` | Enter キーの動作。`edit` は最初に見つかった翻訳ファイルを `$EDITOR`（既定は `vi`）で開きます。`print` は原文のパス、行番号、一致した行の内容を出力します。 |
 | `TGREP_BEFORE_LINES` | `3` | 該当行の前に表示する行数（0 以上）。 |
 | `TGREP_AFTER_LINES` | `3` | 該当行の後に表示する行数（0 以上）。 |
 | `TGREP_BEFORE_LINES_{LANGCODE}` | `TGREP_BEFORE_LINES` の値 | 言語別の前の行数。たとえば `pt-BR` では `TGREP_BEFORE_LINES_PT_BR=1` で前の 1 行を表示します。 |
 | `TGREP_AFTER_LINES_{LANGCODE}` | `TGREP_AFTER_LINES` の値 | 言語別に後ろの行数を指定します。例：`TGREP_AFTER_LINES_KO=5` で韓国語の後ろ 5 行を表示。 |
+
+たとえば、韓国語訳が別のリポジトリにある場合は `DOCS_KO_ROOT="$HOME/website-ko/content"` を設定します。英語の原文 `en/guide/setup.md` に対応する韓国語訳は `$HOME/website-ko/content/guide/setup.md` から読み込まれます。
 
 環境変数に空でない値を指定すると、その実行時は設定ファイルの値よりも優先されます。たとえば、親ディレクトリと原文の言語には設定ファイルの値を使い、日本語訳だけを表示するには、次のように実行します。
 

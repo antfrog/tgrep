@@ -80,13 +80,16 @@ TGREP_ENTER_ACTION=edit
 | 설정 | 기본값 | 설명 |
 | --- | --- | --- |
 | `TGREP_DOCS_DIR` | `.` | 언어별 디렉터리를 담고 있는 상위 디렉터리입니다. 상대 경로는 현재 작업 디렉터리를 기준으로 합니다. |
-| `TGREP_ORIGIN_LANG` | `en` | 검색할 원문의 언어 디렉터리입니다. |
-| `TGREP_TARGET_LANGS` | `ko,ja` | 미리 볼 번역의 언어 디렉터리 목록입니다. 여러 개는 쉼표로 구분합니다. |
+| `DOCS_{LANGCODE}_ROOT` | `TGREP_DOCS_DIR/<lang>` | 원문 또는 번역의 언어별 디렉터리입니다. 상대 경로는 `TGREP_DOCS_DIR` 기준입니다. `pt-BR`에는 `DOCS_PT_BR_ROOT`를 사용합니다. |
+| `TGREP_ORIGIN_LANG` | `en` | 검색할 원문의 언어입니다. |
+| `TGREP_TARGET_LANGS` | `ko,ja` | 미리 볼 번역 언어 목록입니다. 여러 개는 쉼표로 구분합니다. |
 | `TGREP_ENTER_ACTION` | `edit` | Enter 키의 동작입니다. `edit`는 첫 번째 번역 파일을 `$EDITOR`(기본값 `vi`)로 엽니다. `print`는 원문 경로, 줄 번호, 일치한 내용을 출력합니다. |
 | `TGREP_BEFORE_LINES` | `3` | 일치한 줄 앞에 표시할 줄 수(0 이상)입니다. |
 | `TGREP_AFTER_LINES` | `3` | 일치한 줄 뒤에 표시할 줄 수(0 이상)입니다. |
 | `TGREP_BEFORE_LINES_{LANGCODE}` | `TGREP_BEFORE_LINES` 값 | 언어별 앞 문맥입니다. `TGREP_BEFORE_LINES_PT_BR=1`이면 `pt-BR`에서 앞 1줄을 표시합니다. |
 | `TGREP_AFTER_LINES_{LANGCODE}` | `TGREP_AFTER_LINES` 값 | 언어별 뒤 문맥입니다. `TGREP_AFTER_LINES_KO=5`이면 한국어 번역에서 뒤 5줄을 표시합니다. |
+
+예를 들어 한국어 번역이 별도 저장소에 있다면 `DOCS_KO_ROOT="$HOME/website-ko/content"`로 설정합니다. 그러면 영어 원문 `en/guide/setup.md`에 대응하는 한국어 번역을 `$HOME/website-ko/content/guide/setup.md`에서 찾습니다.
 
 환경변수에 비어 있지 않은 값이 있으면 해당 실행에서는 설정 파일보다 그 값이 우선합니다. 예를 들어 상위 디렉터리와 원문 언어는 설정 파일에서 읽고 일본어 번역만 보려면 다음과 같이 실행합니다.
 

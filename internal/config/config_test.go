@@ -14,15 +14,25 @@ func TestLanguageSettings(t *testing.T) {
 	t.Setenv("TGREP_BEFORE_LINES", "2")
 	t.Setenv("TGREP_AFTER_LINES", "")
 	t.Setenv("TGREP_AFTER_LINES_PT_BR", "0")
+	t.Setenv("DOCS_EN_ROOT", "")
+	t.Setenv("DOCS_KO_ROOT", "locales/korean")
+	t.Setenv("DOCS_PT_BR_ROOT", "~/pt-BR docs")
 	c, err := Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.OriginDir() != "/home/example/docs/en" || c.Action != "edit" || !slices.Equal(c.Targets, []string{"ko", "pt-BR"}) {
+	if c.Root != "/home/example/docs" || c.Action != "edit" || !slices.Equal(c.Targets, []string{"ko", "pt-BR"}) {
 		t.Fatalf("unexpected config: %+v", c)
 	}
 	if c.Context["pt-BR"] != (Context{2, 0}) || c.Context["ko"] != (Context{2, 3}) {
 		t.Fatalf("context: %+v", c.Context)
+	}
+	for lang, want := range map[string]string{
+		"en": "en/guide", "ko": "locales/korean/guide", "pt-BR": "/home/example/pt-BR docs/guide",
+	} {
+		if got := c.DocumentPath(lang, "guide"); got != want {
+			t.Errorf("%s document path = %q, want %q", lang, got, want)
+		}
 	}
 }
 
