@@ -2,7 +2,7 @@
 
 English · [한국어](README.kr.md) · [日本語](README.jp.md)
 
-`tgrep` searches source-language files and lets you browse the matches in [fzf](https://github.com/junegunn/fzf). Highlight a match to see the source line and the surrounding lines in each available translation.
+Use `tgrep` to search source documents and compare matching lines with their translations in context.
 I built `tgrep` while translating the [Kubernetes documentation](https://github.com/kubernetes/website) so I could look up translations of the same term across multiple pages at once.
 
 [Watch the search-to-editor demo (GIF)](assets/tgrep-demo.gif)
