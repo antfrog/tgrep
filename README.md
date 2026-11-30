@@ -46,7 +46,7 @@ Search skips code blocks fenced with three or more backticks. Matches after a bl
 
 ## Compare side by side
 
-Press **`F1`** on a result to open the source on the left and the first target language on the right. **`F2`** opens the second target language. With `TGREP_TARGET_LANGS=ko,ja`, `F1` opens Korean and `F2` opens Japanese. These shortcuts require `vim` on your `PATH`.
+Press **`F1`** on a result to open the source on the left and the first target language on the right. **`F2`** opens the second target language. With `TGREP_TARGET_LANGS=ko,ja`, `F1` opens Korean and `F2` opens Japanese. These shortcuts use `vim` on your `PATH` and require its `WinScrolled` event (available in Vim 9).
 
 When the comparison opens, matching text is highlighted in both panes using the original search pattern.
 
