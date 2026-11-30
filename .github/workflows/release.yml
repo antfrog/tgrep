@@ -12,6 +12,7 @@ permissions:
 jobs:
   package:
     strategy:
+      fail-fast: false
       matrix:
         runner: [macos-15, macos-15-intel, ubuntu-22.04, ubuntu-22.04-arm]
     runs-on: ${{ matrix.runner }}
@@ -28,7 +29,16 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: '1.27.x'
+      - name: Generate the UTF-8 locale used by the Vim integration test
+        if: runner.os == 'Linux'
+        run: sudo locale-gen en_US.UTF-8
       - run: go test ./...
+      - name: Diagnose headless Vim errors
+        if: failure() && runner.os == 'Linux'
+        run: |
+          vim --version
+          sed -i 's/ -es --cmd/ -V1 -es --cmd/' cmd/tgrep/main_test.go
+          go test -v ./cmd/tgrep -run '^TestComparisonInVim$'
       - name: Build and package the native binary
         shell: bash
         run: |
