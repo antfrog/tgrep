@@ -1,7 +1,5 @@
 set showtabline=2 laststatus=2 undolevels=-1
 
-let rows = max(map(getbufinfo({"bufloaded": 1}), "v:val.linecount"))
-
 windo setlocal wrap nolinebreak nofoldenable number cursorline | let b:source_lines = getline(1, "$")
 
 function! HighlightQuery()
@@ -34,11 +32,11 @@ highlight TgrepMatch term=reverse cterm=bold ctermfg=Black ctermbg=Yellow gui=bo
 windo call HighlightQuery()
 
 function! MeasureWrap()
-  let &l:numberwidth = max([4, strlen(g:rows) + 1])
+  let &l:numberwidth = max([4, strlen(w:rows) + 1])
   let info = getwininfo(win_getid())[0]
   let w:columns = max([1, info.width - info.textoff])
   let w:cells = map(copy(b:source_lines), "strdisplaywidth(v:val)")
-  let w:cells += repeat([0], g:rows - len(w:cells))
+  let w:cells += repeat([0], w:rows - len(w:cells))
   let w:continuations = map(copy(w:cells), "(max([1, v:val]) - 1) / w:columns")
 endfunction
 function! SetViewLines(lines)
@@ -53,10 +51,11 @@ function! SetViewLines(lines)
 endfunction
 function! PadWrap()
   let other = getwinvar(3 - winnr(), "continuations")
-  let lines = b:source_lines + repeat([""], g:rows - len(b:source_lines))
+  let lines = b:source_lines + repeat([""], w:rows - len(b:source_lines))
   for i in range(len(lines))
-    if other[i] > w:continuations[i]
-      let lines[i] .= repeat(" ", other[i] * w:columns + 1 - w:cells[i])
+    let peer = i + w:peer_offset
+    if peer >= 0 && peer < len(other) && other[peer] > w:continuations[i]
+      let lines[i] .= repeat(" ", other[peer] * w:columns + 1 - w:cells[i])
     endif
   endfor
   call SetViewLines(lines)
@@ -74,7 +73,10 @@ wincmd t
 
 function! MirrorView()
   let other = winnr() == 1 ? 2 : 1
-  call win_execute(win_getid(other), "call winrestview(" . string(winsaveview()) . ")")
+  let view = winsaveview()
+  let view.lnum = max([1, view.lnum + w:peer_offset])
+  let view.topline = max([1, view.topline + w:peer_offset])
+  call win_execute(win_getid(other), "call winrestview(" . string(view) . ")")
 endfunction
 function! SetScrollMode(linked)
   let g:linked_scroll = a:linked
@@ -89,7 +91,20 @@ function! SetScrollMode(linked)
     endfor
   endif
 endfunction
-call SetScrollMode(1)
+function! OpenComparison(source, target)
+  let source = min([a:source, len(b:source_lines)])
+  let target = min([a:target, len(getbufvar(winbufnr(2), "source_lines"))])
+  let offset = a:target == a:source ? 0 : target - source
+  for pane in [1, 2]
+    let delta = pane == 1 ? offset : -offset
+    let own = len(getbufvar(winbufnr(pane), "source_lines"))
+    let peer = len(getbufvar(winbufnr(3 - pane), "source_lines"))
+    call setwinvar(pane, "peer_offset", delta)
+    call setwinvar(pane, "rows", max([own, peer - delta]))
+  endfor
+  execute "normal! " . source . "Gzz"
+  call SetScrollMode(1)
+endfunction
 autocmd VimEnter,CursorMoved,WinScrolled * if g:linked_scroll | call MirrorView() | endif
 autocmd VimResized * if g:linked_scroll | call AlignWrap() | call MirrorView() | endif
 

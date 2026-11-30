@@ -112,7 +112,8 @@ TGREP_ENTER_ACTION=edit
 	}
 }
 
-func TestComparisonInVim(t *testing.T) {
+func checkComparison(t *testing.T, root, check string, env, args []string) {
+	t.Helper()
 	vim, err := exec.LookPath("vim")
 	if err != nil {
 		t.Skip("vim unavailable")
@@ -121,15 +122,24 @@ func TestComparisonInVim(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Let Vim open the real embedded script with the comparison's arguments,
+	// then inspect its windows after startup without requiring a terminal.
+	writeFile(t, filepath.Join(root, "bin/vim"), "#!/bin/sh\nexec \"$REAL_VIM\" -es --cmd 'autocmd VimEnter * execute \"source \" . fnameescape($HOME . \"/check.vim\")' \"$@\"\n", 0755)
+	writeFile(t, filepath.Join(root, "check.vim"), check+"\ncall writefile(v:errors, $HOME . '/errors')\nqa!\n", 0644)
+	_, log, code := invoke(t, root, append(env, "REAL_VIM="+vim, "TGREP_SCRIPT_PATH="+self, "LC_ALL=en_US.UTF-8"), args)
+	issues, err := os.ReadFile(filepath.Join(root, "errors"))
+	if code != 0 || err != nil || len(issues) > 0 {
+		t.Fatalf("vim: exit %d, %v, %s %s", code, err, issues, log)
+	}
+}
+
+func TestComparisonInVim(t *testing.T) {
 	root := t.TempDir()
 	origin := "\ufeffhi\r\n한 hi\r\n" + strings.Repeat("wrapped ", 60) + "\r\n"
 	target := "Hi\n"
 	writeFile(t, filepath.Join(root, "en/doc"), origin, 0644)
 	writeFile(t, filepath.Join(root, "ja/doc"), target, 0644)
-	// Let Vim open the real embedded script with the comparison's arguments,
-	// then inspect its windows after startup without requiring a terminal.
-	writeFile(t, filepath.Join(root, "bin/vim"), "#!/bin/sh\nexec \"$REAL_VIM\" -es --cmd 'autocmd VimEnter * execute \"source \" . fnameescape($HOME . \"/check.vim\")' \"$@\"\n", 0755)
-	writeFile(t, filepath.Join(root, "check.vim"), `call assert_equal('en/doc', bufname())
+	checkComparison(t, root, `call assert_equal('en/doc', bufname())
 call assert_equal(2, line('.'))
 call assert_equal([1, 1, 2], getmatches()[0].pos1)
 call assert_equal([2, 5, 2], getmatches()[0].pos2)
@@ -137,26 +147,51 @@ call assert_equal(1, g:linked_scroll)
 wincmd l
 call assert_equal('ja/doc', bufname())
 call assert_equal([1, 1, 2], getmatches()[0].pos1)
-call assert_equal(3, line('$'))
-call assert_true(strlen(getline(3)) > 0)
+call assert_equal(1, line('.'))
+call assert_equal(2, line('$'))
+call assert_true(strlen(getline(2)) > 0)
 normal s
 call assert_equal(0, g:linked_scroll)
 call assert_equal(['Hi'], getline(1,'$'))
 normal s
 call assert_equal(1, g:linked_scroll)
 call assert_true(&readonly && !&modifiable)
-call writefile(v:errors, $HOME . '/errors')
-qa!
-`, 0644)
-	_, log, code := invoke(t, root, []string{"REAL_VIM=" + vim, "TGREP_SCRIPT_PATH=" + self, "TGREP_QUERY=hi", "TGREP_TARGET_LANGS=ko,ja", "LC_ALL=en_US.UTF-8"}, []string{"--_compare", "2", "doc", "2"})
-	issues, err := os.ReadFile(filepath.Join(root, "errors"))
-	if code != 0 || err != nil || len(issues) > 0 {
-		t.Fatalf("vim: exit %d, %v, %s %s", code, err, issues, log)
-	}
+`, []string{"TGREP_QUERY=hi", "TGREP_TARGET_LANGS=ko,ja"}, []string{"--_compare", "2", "doc", "2"})
 	for lang, want := range map[string]string{"en": origin, "ja": target} {
 		b, err := os.ReadFile(filepath.Join(root, lang, "doc"))
 		if err != nil || string(b) != want {
 			t.Fatalf("comparison modified %s", lang)
 		}
 	}
+}
+
+func TestKoreanComparisonUsesSourceLine(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "en/doc"), "wrapped\nparagraph\n\nhit\n", 0644)
+	writeFile(t, filepath.Join(root, "ko/doc"), "첫 문단\n\n다음 문단\n원문의 줄 번호\n", 0644)
+	checkComparison(t, root, `call assert_equal(4, line('.'))
+call assert_equal(4, getcurpos(win_getid(2))[1])
+`, []string{"TGREP_QUERY=hit", "TGREP_TARGET_LANGS=ko,ja"}, []string{"--_compare", "1", "doc", "4"})
+}
+
+func TestJapaneseComparisonScroll(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "en/doc"), strings.Repeat("intro\n", 40)+"## Use pods {#pods}\n\nfirst paragraph\ncontinues\n\na matched\npassage\n\nnext\n"+strings.Repeat("tail\n", 25), 0644)
+	writeFile(t, filepath.Join(root, "ja/doc"), strings.Repeat("冒頭\n", 16)+"## Pod の使用 {#pods}\n\n最初の段落\n\n該当する段落\n\n次\n"+strings.Repeat("末尾\n", 25), 0644)
+	checkComparison(t, root, `call assert_equal(47, line('.'))
+call assert_equal(21, getcurpos(win_getid(2))[1])
+call assert_equal('該当する段落', getbufline(winbufnr(2), 21)[0])
+normal! 49G
+doautocmd CursorMoved
+call assert_equal(23, getcurpos(win_getid(2))[1])
+normal s
+wincmd l
+normal! 25G
+doautocmd CursorMoved
+call assert_equal(49, getcurpos(win_getid(1))[1])
+normal s
+call assert_equal(51, getcurpos(win_getid(1))[1])
+doautocmd VimResized
+call assert_equal(51, getcurpos(win_getid(1))[1])
+`, []string{"TGREP_QUERY=passage", "TGREP_TARGET_LANGS=ja,ko"}, []string{"--_compare", "1", "doc", "47"})
 }

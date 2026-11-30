@@ -4,6 +4,7 @@ package editor
 import (
 	_ "embed"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -58,7 +59,7 @@ func Edit(path string, line int) error {
 //go:embed compare.vim
 var comparison string
 
-func Compare(root, origin, target string, line int) error {
+func Compare(root, origin, target string, sourceLine, targetLine int) error {
 	script, err := os.CreateTemp("", "tgrep-*.vim")
 	if err != nil {
 		return err
@@ -74,7 +75,7 @@ func Compare(root, origin, target string, line int) error {
 	}
 	cmd := exec.Command("vim", "-u", "NONE", "-i", "NONE", "-n", "-m", "-O",
 		"--cmd", "set nocompatible nomodeline ttimeout ttimeoutlen=80 shortmess+=F",
-		"-S", script.Name(), "-c", "normal! "+strconv.Itoa(line)+"Gzz", "--", origin, target)
+		"-S", script.Name(), "-c", fmt.Sprintf("call OpenComparison(%d, %d)", sourceLine, targetLine), "--", origin, target)
 	cmd.Dir = root
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	return cmd.Run()
