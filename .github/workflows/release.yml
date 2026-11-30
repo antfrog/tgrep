@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  pull_request:
+    paths: ['.github/workflows/release.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    env:
+      CGO_ENABLED: '1'
+      MACOSX_DEPLOYMENT_TARGET: '13.0'
+    steps:
+      # A packaging PR rehearses a release of the current base commit.
+      # Pushing a version tag builds the exact commit that tag points to.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+      - run: go test ./...
+      - name: Build and package the native binary
+        shell: bash
+        run: |
+          package="$RUNNER_TEMP/package"
+          mkdir -p "$package/licenses"
+          go build -mod=readonly -trimpath -buildvcs=true -o "$package/tgrep" ./cmd/tgrep
+          cp LICENSE "$package/"
+          cp "$(go env GOROOT)/LICENSE" "$package/licenses/Go-LICENSE"
+          go mod vendor -o "$RUNNER_TEMP/vendor"
+          (
+            cd "$RUNNER_TEMP/vendor"
+            find . -type f \( -iname 'license*' -o -iname 'notice*' -o -iname 'copying*' \) |
+              while IFS= read -r file; do
+                mkdir -p "$package/licenses/$(dirname "$file")"
+                cp "$file" "$package/licenses/$file"
+              done
+          )
+          archive="tgrep-$(go env GOOS)-$(go env GOARCH).tar.gz"
+          tar -czf "$RUNNER_TEMP/$archive" -C "$package" tgrep LICENSE licenses
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+      - name: Search with the packaged binary
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/smoke"/{en,ko}
+          cd "$RUNNER_TEMP/smoke"
+          tar -xzf "$RUNNER_TEMP/$ARCHIVE"
+          echo "Sign in" > en/guide
+          echo "로그인" > ko/guide
+          export TGREP_ENTER_ACTION=print FZF_DEFAULT_OPTS=--filter=guide
+          test "$(./tgrep 'sign in')" = './en/guide:1:Sign in'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.runner }}
+          path: ${{ runner.temp }}/tgrep-*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    if: github.event_name == 'push'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish archives and checksums to the tagged release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum tgrep-{darwin,linux}-{amd64,arm64}.tar.gz > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --generate-notes --title "$GITHUB_REF_NAME" \
+            SHA256SUMS tgrep-*.tar.gz

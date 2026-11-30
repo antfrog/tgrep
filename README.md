@@ -7,15 +7,19 @@ I built `tgrep` while translating the [Kubernetes documentation](https://github.
 
 [Watch the search-to-editor demo (GIF)](assets/tgrep-demo.gif)
 
-## Dependencies
-
-Build from source on macOS or Linux with Go 1.23 or later and a C compiler. The binary includes fzf and uses the system POSIX regular expression library for search and highlighting.
-
-Git supplies ignore rules in working trees when available. Side-by-side comparison uses Vim, and editing uses `$EDITOR` (default `vi`).
-
 ## Install
 
-From a clone of this repository, install the binary into a directory on your `PATH`.
+Install with Homebrew on macOS or Linux.
+
+```sh
+brew install antfrog/tap/tgrep
+```
+
+Homebrew downloads a prebuilt binary for Apple Silicon, Intel Macs, or Linux on ARM64 and x86_64.
+
+### Build from source
+
+From a clone of this repository, use Go 1.23 or later and a C compiler to build and install the binary.
 
 ```sh
 GOBIN="$HOME/.local/bin" go install ./cmd/tgrep
@@ -42,7 +46,7 @@ Search skips code blocks fenced with three or more backticks. Matches after a bl
 
 ## Compare side by side
 
-Press **`F1`** on a result to open the source on the left and the first target language on the right. **`F2`** opens the second target language. With `TGREP_TARGET_LANGS=ko,ja`, `F1` opens Korean and `F2` opens Japanese. These shortcuts require `vim` on your `PATH`.
+Press **`F1`** on a result to open the source on the left and the first target language on the right. **`F2`** opens the second target language. With `TGREP_TARGET_LANGS=ko,ja`, `F1` opens Korean and `F2` opens Japanese. These shortcuts use `vim` on your `PATH` and require its `WinScrolled` event (available in Vim 9).
 
 When the comparison opens, matching text is highlighted in both panes using the original search pattern.
 
