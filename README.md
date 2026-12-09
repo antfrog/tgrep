@@ -38,6 +38,8 @@ tgrep 'sign in'
 
 Use Up and Down to select a result and preview it in the source and available translations. When searching English, the Japanese preview highlights the same line that opens in the side-by-side comparison. Type part of a path, such as `setup`, or a source line number to narrow the list. Press `Esc` to quit.
 
+Run `tgrep` without arguments to open the search history screen, where you can pick a previous query or enter a new one. Press `Enter` to search the selected query (or your typed query when no history entry matches), `Tab` to copy the selected query into the input box for editing, or `Alt-Enter` to search your typed query directly. When started without arguments, pressing `Esc` in the search results returns to the search history screen, and pressing `Esc` there quits. When started with a query, pressing `Esc` in the search results quits directly.
+
 ![Results filtered by setup with line 6 previewed in English, Korean and Japanese](assets/tgrep-search.png)
 
 Search patterns are case-insensitive extended regular expressions. Only source files with at least one translation are searched. Hidden paths and untracked files covered by Git ignore rules are skipped.
@@ -86,6 +88,7 @@ Before searching, tgrep checks the source directory and every configured transla
 | `TGREP_ORIGIN_LANG` | `en` | Source language to search. |
 | `TGREP_TARGET_LANGS` | `ko,ja` | Comma-separated target languages to preview. |
 | `TGREP_ENTER_ACTION` | `edit` | Enter action. `edit` opens the first available translation in `$EDITOR` (default: `vi`). `print` outputs the source path, line number, and matching text. |
+| `TGREP_HISTORY_FILE` | `$XDG_STATE_HOME/tgrep/history` or `~/.local/state/tgrep/history` | File storing recent search queries. |
 | `TGREP_BEFORE_LINES` | `3` | Number of lines before the match (0 or more). |
 | `TGREP_AFTER_LINES` | `3` | Number of lines after the match (0 or more). |
 | `TGREP_BEFORE_LINES_{LANGCODE}` | Value of `TGREP_BEFORE_LINES` | Leading context by language. For example, `TGREP_BEFORE_LINES_PT_BR=1` shows one preceding line for `pt-BR`. |

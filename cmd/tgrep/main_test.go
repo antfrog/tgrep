@@ -67,9 +67,22 @@ func TestCLI(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("no matches: exit %d", code)
 	}
-	_, log, code = invoke(t, root, env, nil)
-	if code != 1 || !strings.HasPrefix(log, "Usage:") {
-		t.Fatalf("usage: %d %q", code, log)
+	// Queries from direct runs are saved in history and selectable with no arguments.
+	histFile := filepath.Join(root, ".local/state/tgrep/history")
+	histData, err := os.ReadFile(histFile)
+	if err != nil {
+		t.Fatalf("read history: %v", err)
+	}
+	if string(histData) != "zero matches\nsign (in|out)\n" {
+		t.Fatalf("history = %q", string(histData))
+	}
+
+	// With no arguments, tgrep picks from history and searches the selected query.
+	writeFile(t, filepath.Join(root, "en/sign/doc"), "SIGN IN: matched\n", 0644)
+	writeFile(t, filepath.Join(root, "ja/sign/doc"), "ログイン\n", 0644)
+	out, log, code = invoke(t, root, []string{"FZF_DEFAULT_OPTS=--filter=sign", "TGREP_ENTER_ACTION=print"}, nil)
+	if code != 0 || out != "./en/sign/doc:1:SIGN IN: matched\n" {
+		t.Fatalf("no-arg history search: %d %q %q", code, out, log)
 	}
 
 	editor := filepath.Join(root, "bin", "code")
@@ -102,6 +115,11 @@ func TestMissingTargetDirectory(t *testing.T) {
 		if !strings.Contains(log, want) {
 			t.Errorf("missing %q in stderr: %q", want, log)
 		}
+	}
+	// Missing directories are also reported before opening the history picker.
+	out, log, code = invoke(t, root, env, nil)
+	if code != 1 || out != "" || !strings.Contains(log, "./ja") {
+		t.Fatalf("missing ja without query: exit %d, stdout %q, stderr %q", code, out, log)
 	}
 	writeFile(t, filepath.Join(root, ".config/tgrep/config"), "TGREP_TARGET_LANGS=ko\n", 0644)
 	out, log, code = invoke(t, root, env, []string{"sign in"})
@@ -269,4 +287,225 @@ call assert_equal(51, getcurpos(win_getid(1))[1])
 doautocmd VimResized
 call assert_equal(51, getcurpos(win_getid(1))[1])
 `, []string{"TGREP_QUERY=passage", "TGREP_TARGET_LANGS=ja,ko"}, []string{"--_compare", "1", "doc", "47"})
+}
+
+func runPTYScenario(t *testing.T, root string, env, args []string, script string) (int, string) {
+	t.Helper()
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("python3 unavailable")
+	}
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	driver := filepath.Join(root, "pty_driver.py")
+	writeFile(t, driver, script, 0644)
+	cmd := exec.Command(python, append([]string{driver, self}, args...)...)
+	cmd.Dir = root
+	cmd.Env = append([]string{
+		"TGREP_TEST_PROCESS=1",
+		"HOME=" + root,
+		"PATH=" + filepath.Join(root, "bin"),
+		"SHELL=/bin/sh",
+		"LC_ALL=C",
+		"TERM=xterm-256color",
+	}, env...)
+	out, err := cmd.CombinedOutput()
+	if err != nil && cmd.ProcessState == nil {
+		t.Fatal(err)
+	}
+	return cmd.ProcessState.ExitCode(), string(out)
+}
+
+func TestInteractiveHistoryNavigation(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(root, "en/alpha.md"), "alpha line\n", 0644)
+	writeFile(t, filepath.Join(root, "ko/alpha.md"), "알파 줄\n", 0644)
+	writeFile(t, filepath.Join(root, "en/beta.md"), "beta line\n", 0644)
+	writeFile(t, filepath.Join(root, "ko/beta.md"), "베타 줄\n", 0644)
+	writeFile(t, filepath.Join(root, ".config/tgrep/config"), "TGREP_TARGET_LANGS=ko\n", 0644)
+	histFile := filepath.Join(root, ".local/state/tgrep/history")
+	writeFile(t, histFile, "alpha\n", 0644)
+
+	// Stub vim records comparison invocations and returns immediately.
+	compareLog := filepath.Join(root, "compare.log")
+	writeFile(t, filepath.Join(root, "bin/vim"), "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \""+compareLog+"\"\n", 0755)
+
+	const ptyHelper = `import fcntl, os, pty, re, select, struct, sys, termios, time
+
+ansi = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07|\x1b[()][A-Z0-9]')
+def clean(data):
+    return ansi.sub('', data.decode('utf-8', errors='replace'))
+
+def run_session(argv, steps):
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execvp(argv[0], argv)
+    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', 30, 100, 0, 0))
+    buf = bytearray()
+    def wait_for(needle, timeout=8.0):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            r, _, _ = select.select([fd], [], [], 0.05)
+            if r:
+                try:
+                    chunk = os.read(fd, 4096)
+                    if not chunk:
+                        break
+                    buf.extend(chunk)
+                except OSError:
+                    break
+            if needle in clean(buf):
+                return
+        raise AssertionError(f"timed out waiting for {needle!r}; got:\n{clean(buf)}")
+
+    for action, payload in steps:
+        if action == 'wait':
+            wait_for(payload)
+        elif action == 'clear':
+            buf.clear()
+        elif action == 'send':
+            os.write(fd, payload)
+        elif action == 'sleep':
+            time.sleep(payload)
+
+    deadline = time.monotonic() + 8.0
+    status = None
+    while time.monotonic() < deadline:
+        r, _, _ = select.select([fd], [], [], 0.05)
+        if r:
+            try:
+                chunk = os.read(fd, 4096)
+                if chunk:
+                    buf.extend(chunk)
+            except OSError:
+                pass
+        done_pid, st = os.waitpid(pid, os.WNOHANG)
+        if done_pid == pid:
+            status = st
+            break
+    if status is None:
+        os.kill(pid, 9)
+        os.waitpid(pid, 0)
+        raise AssertionError(f"process did not exit; got:\n{clean(buf)}")
+    os.close(fd)
+    return os.waitstatus_to_exitcode(status)
+`
+
+	// 1. No args: History -> Results -> Compare (F1) -> Results -> Esc -> History -> new query -> Results -> Esc -> History -> Esc -> exit 0
+	t.Run("history_results_compare_back", func(t *testing.T) {
+		script := ptyHelper + `
+code = run_session(sys.argv[1:], [
+    ('wait', 'Search>'),
+    ('wait', 'alpha'),
+    ('clear', None),
+    ('send', b'\r'),
+    ('wait', 'alpha.md:1'),
+    ('wait', 'Esc · history'),
+    ('clear', None),
+    ('send', b'\x1bOP'),  # F1 -> stub vim -> returns to Results
+    ('wait', 'alpha.md:1'),
+    ('clear', None),
+    ('send', b'\x1b'),    # Esc from Results -> back to History
+    ('wait', 'Search>'),
+    ('clear', None),
+    ('send', b'beta\r'),  # New query not in history
+    ('wait', 'beta.md:1'),
+    ('clear', None),
+    ('send', b'\x1b'),    # Esc from Results -> back to History
+    ('wait', 'Search>'),
+    ('wait', 'beta'),
+    ('send', b'\x1b'),    # Esc from History -> exit
+])
+sys.exit(code)
+`
+		code, out := runPTYScenario(t, root, nil, nil, script)
+		if code != 0 {
+			t.Fatalf("history flow: exit %d, output:\n%s", code, out)
+		}
+		logBytes, err := os.ReadFile(compareLog)
+		if err != nil || !strings.Contains(string(logBytes), "en/alpha.md") {
+			t.Fatalf("compare not invoked: err=%v, log=%q", err, string(logBytes))
+		}
+		histBytes, err := os.ReadFile(histFile)
+		if err != nil || string(histBytes) != "beta\nalpha\n" {
+			t.Fatalf("history after flow = %q (err=%v), want %q", string(histBytes), err, "beta\nalpha\n")
+		}
+	})
+
+	// 2. Direct query: Results -> Esc -> exits immediately without returning to history.
+	t.Run("direct_query_exits_on_esc", func(t *testing.T) {
+		script := ptyHelper + `
+code = run_session(sys.argv[1:], [
+    ('wait', 'alpha.md:1'),
+    ('send', b'\x1b'),
+])
+sys.exit(code)
+`
+		code, out := runPTYScenario(t, root, nil, []string{"alpha"}, script)
+		if code != 130 {
+			t.Fatalf("direct query esc: exit %d, output:\n%s", code, out)
+		}
+		// Direct query moved "alpha" back to the top of history.
+		histBytes, err := os.ReadFile(histFile)
+		if err != nil || string(histBytes) != "alpha\nbeta\n" {
+			t.Fatalf("history after direct search = %q (err=%v), want %q", string(histBytes), err, "alpha\nbeta\n")
+		}
+	})
+
+	// 3. Invalid regex in history mode shows error and returns to history without saving.
+	t.Run("invalid_regex_returns_to_history", func(t *testing.T) {
+		script := ptyHelper + `
+code = run_session(sys.argv[1:], [
+    ('wait', 'Search>'),
+    ('clear', None),
+    ('send', b'[unclosed\r'),
+    ('wait', 'Esc to return'),
+    ('clear', None),
+    ('send', b'\x1b'),
+    ('wait', 'Search>'),
+    ('send', b'\x1b'),
+])
+sys.exit(code)
+`
+		code, out := runPTYScenario(t, root, nil, nil, script)
+		if code != 0 {
+			t.Fatalf("invalid regex flow: exit %d, output:\n%s", code, out)
+		}
+		histBytes, err := os.ReadFile(histFile)
+		if err != nil || string(histBytes) != "alpha\nbeta\n" {
+			t.Fatalf("history polluted by invalid regex: %q (err=%v)", string(histBytes), err)
+		}
+	})
+
+	// 4. Empty history allows typing a brand-new query and returning to history.
+	t.Run("empty_history_first_run", func(t *testing.T) {
+		emptyHist := filepath.Join(root, "empty.history")
+		script := ptyHelper + `
+code = run_session(sys.argv[1:], [
+    ('wait', 'Search>'),
+    ('clear', None),
+    ('send', b'alpha\r'),
+    ('wait', 'alpha.md:1'),
+    ('clear', None),
+    ('send', b'\x1b'),
+    ('wait', 'Search>'),
+    ('wait', 'alpha'),
+    ('send', b'\x1b'),
+])
+sys.exit(code)
+`
+		code, out := runPTYScenario(t, root, []string{"TGREP_HISTORY_FILE=" + emptyHist}, nil, script)
+		if code != 0 {
+			t.Fatalf("empty history flow: exit %d, output:\n%s", code, out)
+		}
+		histBytes, err := os.ReadFile(emptyHist)
+		if err != nil || string(histBytes) != "alpha\n" {
+			t.Fatalf("empty history file = %q (err=%v), want %q", string(histBytes), err, "alpha\n")
+		}
+	})
 }

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,6 +12,7 @@ import (
 	"github.com/antfrog/tgrep/internal/config"
 	"github.com/antfrog/tgrep/internal/documents"
 	"github.com/antfrog/tgrep/internal/editor"
+	"github.com/antfrog/tgrep/internal/history"
 	"github.com/antfrog/tgrep/internal/picker"
 	"github.com/antfrog/tgrep/internal/search"
 )
@@ -53,10 +53,57 @@ func Run(args []string) (int, error) {
 		return 1, err
 	}
 	if len(args) == 0 || args[0] == "" {
-		fmt.Fprintf(os.Stderr, "Usage: %s <query>\n", filepath.Base(os.Args[0]))
-		return 1, nil
+		return 0, runHistory(self, documents.Open(c))
 	}
 	return 0, runSearch(self, args[0], documents.Open(c))
+}
+
+func runHistory(self string, tree documents.Tree) error {
+	files, err := tree.PairedFiles()
+	if err != nil {
+		return err
+	}
+	c := tree.Config
+	filterMode := picker.FilterMode()
+	for {
+		entries, err := history.Load(c.HistoryFile)
+		if err != nil {
+			return err
+		}
+		query, err := picker.SelectQuery(self, entries)
+		if err != nil {
+			if picker.Canceled(err) {
+				return nil
+			}
+			return err
+		}
+		if query == "" {
+			if filterMode {
+				return nil
+			}
+			continue
+		}
+		p, err := search.Compile(query)
+		if err != nil {
+			if filterMode {
+				return err
+			}
+			if _, msgErr := picker.Message(err.Error()); msgErr != nil {
+				return msgErr
+			}
+			continue
+		}
+		_ = history.Record(c.HistoryFile, query)
+		matches, err := picker.Select(self, query, tree.Path(c.Origin, ""), files, p, c.Action == "edit", true)
+		p.Close()
+		if err != nil {
+			if picker.Canceled(err) || (!filterMode && picker.NoMatch(err)) {
+				continue
+			}
+			return err
+		}
+		return handleMatches(tree, matches)
+	}
 }
 
 func runSearch(self, query string, tree documents.Tree) error {
@@ -70,10 +117,16 @@ func runSearch(self, query string, tree documents.Tree) error {
 	}
 	defer p.Close()
 	c := tree.Config
-	matches, err := picker.Select(self, query, tree.Path(c.Origin, ""), files, p, c.Action == "edit")
+	_ = history.Record(c.HistoryFile, query)
+	matches, err := picker.Select(self, query, tree.Path(c.Origin, ""), files, p, c.Action == "edit", false)
 	if err != nil {
 		return err
 	}
+	return handleMatches(tree, matches)
+}
+
+func handleMatches(tree documents.Tree, matches []search.Match) error {
+	c := tree.Config
 	for _, m := range matches {
 		if c.Action == "print" {
 			if _, err := fmt.Fprintf(os.Stdout, "%s:%d:%s\n", tree.Path(c.Origin, m.Path), m.Line, m.Text); err != nil {
