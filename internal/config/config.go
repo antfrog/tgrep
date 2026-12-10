@@ -20,6 +20,7 @@ type Config struct {
 	Origin        string
 	TargetList    string
 	Action        string
+	HistoryFile   string
 	Targets       []string
 	Context       map[string]Context
 	LanguageRoots map[string]string
@@ -94,12 +95,24 @@ func setting(key, fallback string) string {
 	return fallback
 }
 
+func defaultHistoryFile() string {
+	if state := os.Getenv("XDG_STATE_HOME"); state != "" {
+		return filepath.Join(expandHome(state), "tgrep", "history")
+	}
+	home := os.Getenv("HOME")
+	if home == "" {
+		return ""
+	}
+	return filepath.Join(home, ".local", "state", "tgrep", "history")
+}
+
 func Load() (Config, error) {
 	c := Config{
 		Root:          expandHome(setting("TGREP_DOCS_DIR", ".")),
 		Origin:        setting("TGREP_ORIGIN_LANG", "en"),
 		TargetList:    setting("TGREP_TARGET_LANGS", "ko,ja"),
 		Action:        setting("TGREP_ENTER_ACTION", "edit"),
+		HistoryFile:   expandHome(setting("TGREP_HISTORY_FILE", defaultHistoryFile())),
 		Context:       make(map[string]Context),
 		LanguageRoots: make(map[string]string),
 	}

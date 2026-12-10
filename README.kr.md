@@ -38,6 +38,8 @@ tgrep 'sign in'
 
 `↑`·`↓`로 결과를 고르면 위쪽에 원문과 번역이 표시됩니다. 영어 원문을 검색하면 일본어 미리보기에서 비교 화면과 같은 줄이 강조됩니다. 결과가 많으면 `setup`처럼 경로 일부나 원문의 줄 번호를 입력해 목록을 좁힙니다. `Esc`로 검색을 종료합니다.
 
+검색어 없이 `tgrep`만 실행하면 이전 검색어 중에서 고르거나 새 검색어를 입력할 수 있는 검색(히스토리) 화면이 먼저 열립니다. `Enter`로 선택한 검색어(일치하는 항목이 없으면 입력한 검색어)를 검색하고, `Tab`으로 선택한 검색어를 입력창에 불러와 수정할 수 있으며, `Alt-Enter`로 입력한 검색어를 바로 검색합니다. 검색어 없이 실행했을 때는 검색 결과에서 `Esc`를 누르면 검색 화면으로 돌아가고, 거기서 `Esc`를 누르면 종료합니다. 검색어와 함께 실행하면 검색 결과에서 `Esc`를 누를 때 바로 종료합니다.
+
 ![setup으로 결과를 좁히고 guide/setup.md의 6번째 줄을 영어·한국어·일본어로 미리 보는 화면](assets/tgrep-search.png)
 
 검색어는 대소문자를 구분하지 않는 확장 정규식입니다. 번역이 하나 이상 있는 원문만 검색하며, 숨김 경로와 Git 제외 규칙에 해당하는 미추적 파일은 건너뜁니다.
@@ -86,6 +88,7 @@ TGREP_ENTER_ACTION=edit
 | `TGREP_ORIGIN_LANG` | `en` | 검색할 원문의 언어입니다. |
 | `TGREP_TARGET_LANGS` | `ko,ja` | 미리 볼 번역 언어 목록입니다. 여러 개는 쉼표로 구분합니다. |
 | `TGREP_ENTER_ACTION` | `edit` | Enter 키의 동작입니다. `edit`는 첫 번째 번역 파일을 `$EDITOR`(기본값 `vi`)로 엽니다. `print`는 원문 경로, 줄 번호, 일치한 내용을 출력합니다. |
+| `TGREP_HISTORY_FILE` | `$XDG_STATE_HOME/tgrep/history` 또는 `~/.local/state/tgrep/history` | 최근 검색어를 저장하는 파일 경로입니다. |
 | `TGREP_BEFORE_LINES` | `3` | 일치한 줄 앞에 표시할 줄 수(0 이상)입니다. |
 | `TGREP_AFTER_LINES` | `3` | 일치한 줄 뒤에 표시할 줄 수(0 이상)입니다. |
 | `TGREP_BEFORE_LINES_{LANGCODE}` | `TGREP_BEFORE_LINES` 값 | 언어별 앞 문맥입니다. `TGREP_BEFORE_LINES_PT_BR=1`이면 `pt-BR`에서 앞 1줄을 표시합니다. |
