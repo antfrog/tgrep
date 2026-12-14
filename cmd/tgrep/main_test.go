@@ -440,8 +440,12 @@ code = run_session(sys.argv[1:], [
     ('clear', None),
     ('send', b'\x1b'),    # Esc from Results -> back to History
     ('wait', 'Search>'),
+    ('wait', '1/1'),
     ('clear', None),
-    ('send', b'beta\r'),  # New query not in history
+    ('send', b'beta'),    # New query not in history
+    ('wait', '0/1'),
+    ('clear', None),
+    ('send', b'\r'),
     ('wait', 'beta.md:1'),
     ('clear', None),
     ('send', b'\x1b'),    # Esc from Results -> back to History
@@ -490,8 +494,12 @@ sys.exit(code)
 		script := ptyHelper + `
 code = run_session(sys.argv[1:], [
     ('wait', 'Search>'),
+    ('wait', '2/2'),
     ('clear', None),
-    ('send', b'[unclosed\r'),
+    ('send', b'[unclosed'),
+    ('wait', '0/2'),
+    ('clear', None),
+    ('send', b'\r'),
     ('wait', 'Esc to return'),
     ('clear', None),
     ('send', b'\x1b'),
@@ -517,7 +525,10 @@ sys.exit(code)
 code = run_session(sys.argv[1:], [
     ('wait', 'Search>'),
     ('clear', None),
-    ('send', b'alpha\r'),
+    ('send', b'alpha'),
+    ('wait', 'Search> alpha'),
+    ('clear', None),
+    ('send', b'\r'),
     ('wait', 'alpha.md:1'),
     ('clear', None),
     ('send', b'\x1b'),
