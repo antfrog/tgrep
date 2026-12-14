@@ -267,6 +267,34 @@ call assert_equal(4, getcurpos(win_getid(2))[1])
 `, []string{"TGREP_QUERY=hit", "TGREP_TARGET_LANGS=ko,ja"}, []string{"--_compare", "1", "doc", "4"})
 }
 
+func TestComparisonPaneNavigation(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "en/doc"), "line 1\nhit\n", 0644)
+	writeFile(t, filepath.Join(root, "ko/doc"), "첫 줄\n일치\n", 0644)
+	checkComparison(t, root, `call assert_equal(1, winnr())
+call assert_equal('en/doc', bufname())
+execute "normal \<C-l>"
+call assert_equal(2, winnr())
+call assert_equal('ko/doc', bufname())
+execute "normal \<C-h>"
+call assert_equal(1, winnr())
+call assert_equal('en/doc', bufname())
+normal s
+call assert_equal(0, g:linked_scroll)
+call assert_match('Ctrl-h/l', &tabline)
+execute "normal \<C-l>"
+call assert_equal(2, winnr())
+call assert_equal('ko/doc', bufname())
+execute "normal \<C-h>"
+call assert_equal(1, winnr())
+call assert_equal('en/doc', bufname())
+execute "normal \<Right>"
+call assert_equal(2, winnr())
+execute "normal \<Left>"
+call assert_equal(1, winnr())
+`, []string{"TGREP_QUERY=hit", "TGREP_TARGET_LANGS=ko"}, []string{"--_compare", "1", "doc", "2"})
+}
+
 func TestJapaneseComparisonScroll(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "en/doc"), strings.Repeat("intro\n", 40)+"## Use pods {#pods}\n\nfirst paragraph\ncontinues\n\na matched\npassage\n\nnext\n"+strings.Repeat("tail\n", 25), 0644)
