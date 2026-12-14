@@ -85,7 +85,7 @@ function! SetScrollMode(linked)
     call AlignWrap()
     call MirrorView()
   else
-    let &tabline = " Independent · s to link · ←/→ select pane · Esc to return"
+    let &tabline = " Independent · s to link · ←/→ Ctrl-h/l select pane · Esc to return"
     for pane in [1, 2]
       call win_execute(win_getid(pane), "call SetViewLines(b:source_lines)")
     endfor
@@ -111,6 +111,8 @@ autocmd VimResized * if g:linked_scroll | call AlignWrap() | call MirrorView() |
 nnoremap <silent> s :call SetScrollMode(!g:linked_scroll)<CR>
 nnoremap <Left> <C-W>h
 nnoremap <Right> <C-W>l
+nnoremap <C-h> <C-W>h
+nnoremap <C-l> <C-W>l
 nnoremap <Up> gk
 nnoremap <Down> gj
 nnoremap <Esc> :qa!<CR>

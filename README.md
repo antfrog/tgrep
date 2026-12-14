@@ -55,7 +55,7 @@ When the comparison opens, matching text is highlighted in both panes using the 
 ![Vim showing line 6 of the English source beside line 6 of the Korean translation](assets/tgrep-compare.png)
 
 - The panes scroll together by default. Long lines wrap to fit. Use Up and Down to move one screen line, or Page Up and Page Down to move one page.
-- To scroll independently, press `s`, then select the source with Left or the translation with Right. Press `s` again to link both panes at the active pane’s position.
+- To scroll independently, press `s`, then select the source with Left (`Ctrl-h`) or the translation with Right (`Ctrl-l`). Press `s` again to link both panes at the active pane’s position.
 - Press `Esc` to return to the same search result.
 
 For English–Japanese comparisons, tgrep finds the nearest preceding shared anchor or corresponding Markdown heading, then counts paragraphs and lines from there. With no matching anchor or heading, it counts from the start of the document. If the match falls beyond the end of the Japanese paragraph, the cursor lands on its last line. Linked scrolling keeps the initial line offset between panes.
